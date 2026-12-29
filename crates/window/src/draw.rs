@@ -103,31 +103,37 @@ fn art(art: Art, size: i32) -> gtk::DrawingArea {
     let area = gtk::DrawingArea::builder().content_width(size).content_height(size).valign(gtk::Align::Center);
     let area = area.accessible_role(gtk::AccessibleRole::Presentation).build();
     area.set_draw_func(move |area, to, _, _| {
-        let scale = f64::from(size) / f64::from(art.size);
-        for (colour, pens) in &art.shapes {
-            for pen in pens {
-                let at = |v: f32| f64::from(v) * scale;
-                match pen {
-                    Pen::Move(x, y) => to.move_to(at(*x), at(*y)),
-                    Pen::Line(x, y) => to.line_to(at(*x), at(*y)),
-                    Pen::Curve(c) => to.curve_to(at(c[0]), at(c[1]), at(c[2]), at(c[3]), at(c[4]), at(c[5])),
-                    Pen::Close => to.close_path(),
-                }
-            }
-            let drawn = if let Some(colour) = colour {
-                ink(to, *colour);
-                to.fill()
-            } else {
-                #[allow(deprecated)] // The new way needs GTK 4.10.
-                let now = area.style_context().color();
-                to.set_source_rgb(now.red().into(), now.green().into(), now.blue().into());
-                to.set_line_width(1.5);
-                to.stroke()
-            };
-            drawn.expect("the screen can be drawn on");
-        }
+        #[allow(deprecated)] // The new way needs GTK 4.10.
+        let now = area.style_context().color();
+        draw_art(to, &art, size, [now.red(), now.green(), now.blue()]);
     });
     area
+}
+
+/// The lines without a colour of their own get `own`.
+pub fn draw_art(to: &cairo::Context, art: &Art, size: i32, own: [f32; 3]) {
+    let scale = f64::from(size) / f64::from(art.size);
+    let at = |v: f32| f64::from(v) * scale;
+    for (colour, pens) in &art.shapes {
+        for pen in pens {
+            match pen {
+                Pen::Move(x, y) => to.move_to(at(*x), at(*y)),
+                Pen::Line(x, y) => to.line_to(at(*x), at(*y)),
+                Pen::Curve(c) => to.curve_to(at(c[0]), at(c[1]), at(c[2]), at(c[3]), at(c[4]), at(c[5])),
+                Pen::Close => to.close_path(),
+            }
+        }
+        let drawn = if let Some(colour) = colour {
+            ink(to, *colour);
+            to.fill()
+        } else {
+            let [red, green, blue] = own.map(f64::from);
+            to.set_source_rgb(red, green, blue);
+            to.set_line_width(1.5);
+            to.stroke()
+        };
+        drawn.expect("the screen can be drawn on");
+    }
 }
 
 fn words(all: &[Words], look: &str) -> gtk::Box {
@@ -229,6 +235,26 @@ pub fn about(file: &gio::File) -> Option<File> {
     is_file.then(|| File { name: info.display_name().into(), bytes: info.size().max(0) as u64, hue: None })
 }
 
+/// Twenty blocks: the full ones, the dashed one that is being filled, and the empty ones.
+pub fn draw_blocks(to: &cairo::Context, width: i32, height: i32, full: u8) {
+    let each = (f64::from(width) + 3.0) / 20.0;
+    for n in 0..20 {
+        // Whole pixels, so that the lines stay sharp
+        let (left, right) = ((f64::from(n) * each).round(), (f64::from(n + 1) * each - 3.0).round());
+        if n < full {
+            ink(to, INK);
+            to.rectangle(left, 0.0, right - left, height.into());
+            to.fill().expect("the screen can be drawn on");
+            continue;
+        }
+        ink(to, if n == full { INK } else { LINE });
+        to.set_line_width(1.0);
+        to.set_dash(if n == full { &[3.0, 2.0] } else { &[] }, 0.0);
+        to.rectangle(left + 0.5, 0.5, right - left - 1.0, f64::from(height) - 1.0);
+        to.stroke().expect("the screen can be drawn on");
+    }
+}
+
 /// What changes while a file is under way.
 pub struct Progress {
     blocks: gtk::DrawingArea,
@@ -242,25 +268,7 @@ impl Progress {
         let blocks = gtk::DrawingArea::builder().content_height(18).hexpand(true);
         let blocks = blocks.accessible_role(gtk::AccessibleRole::ProgressBar).build();
         let count = full.clone();
-        blocks.set_draw_func(move |_, to, width, height| {
-            let each = (f64::from(width) + 3.0) / 20.0;
-            for n in 0..20 {
-                // Whole pixels, so that the lines stay sharp
-                let (left, right) = ((f64::from(n) * each).round(), (f64::from(n + 1) * each - 3.0).round());
-                let now = n == i32::from(count.get());
-                if n < i32::from(count.get()) {
-                    ink(to, INK);
-                    to.rectangle(left, 0.0, right - left, height.into());
-                    to.fill().expect("the screen can be drawn on");
-                    continue;
-                }
-                ink(to, if now { INK } else { LINE });
-                to.set_line_width(1.0);
-                to.set_dash(if now { &[3.0, 2.0] } else { &[] }, 0.0);
-                to.rectangle(left + 0.5, 0.5, right - left - 1.0, f64::from(height) - 1.0);
-                to.stroke().expect("the screen can be drawn on");
-            }
-        });
+        blocks.set_draw_func(move |_, to, width, height| draw_blocks(to, width, height, count.get()));
         Progress { blocks, full, amount: text("", &["mono"]) }
     }
 
@@ -408,20 +416,23 @@ pub fn foot(window: &Rc<Window>, about: &[Words], buttons: &[Button]) -> gtk::Bo
     line
 }
 
+/// Fine dots that push what is behind them into the background.
+pub fn draw_dots(to: &cairo::Context, width: i32, height: i32) {
+    ink(to, PAPER);
+    for y in (0..height).step_by(4) {
+        for x in (0..width).step_by(4) {
+            for (dx, dy, size) in [(0, 0, 2.0), (2, 2, 2.0), (2, 0, 1.0), (0, 2, 1.0)] {
+                to.rectangle((x + dx).into(), (y + dy).into(), size, size);
+            }
+        }
+    }
+    to.fill().expect("the screen can be drawn on");
+}
+
 /// The dialog with fine dots over the rest of the window, and the button that has the focus.
 pub fn dialog(window: &Rc<Window>, d: &Dialog) -> (gtk::Widget, gtk::Button) {
     let dots = gtk::DrawingArea::builder().hexpand(true).vexpand(true).build();
-    dots.set_draw_func(|_, to, width, height| {
-        ink(to, PAPER);
-        for y in (0..height).step_by(4) {
-            for x in (0..width).step_by(4) {
-                for (dx, dy, size) in [(0, 0, 2.0), (2, 2, 2.0), (2, 0, 1.0), (0, 2, 1.0)] {
-                    to.rectangle((x + dx).into(), (y + dy).into(), size, size);
-                }
-            }
-        }
-        to.fill().expect("the screen can be drawn on");
-    });
+    dots.set_draw_func(|_, to, width, height| draw_dots(to, width, height));
 
     let side = |w: &gtk::Widget| {
         w.set_margin_start(20);

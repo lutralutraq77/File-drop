@@ -98,13 +98,13 @@ fn typed_names_are_taken_over() {
 }
 
 #[gtk::test]
-fn a_name_is_also_kept_when_the_field_is_left() {
+fn a_folder_also_counts_when_the_field_is_left() {
     let window = open("page:settings");
-    let name: gtk::Entry = find(&window, "field:name");
-    name.grab_focus();
-    name.set_text("Attic");
+    let folder: gtk::Entry = find(&window, "field:folder");
+    folder.grab_focus();
+    folder.set_text("~/Attic");
     find::<gtk::Button>(&window, "folder").grab_focus();
-    until("the new name", || format!("{:?}", window.shown.borrow()).contains("Attic"));
+    shows(&window, "There is no folder ~/Attic. Still saving to ~/Downloads.");
 }
 
 #[gtk::test]
@@ -217,4 +217,79 @@ fn closing_a_dialog_goes_back_to_where_it_was_opened() {
     press(&window, "leave");
     hides(&window, "Remove Old laptop?");
     until("the focus", || find::<gtk::Button>(&window, "remove:laptop").has_focus());
+}
+
+/// The colours that come out, 0x00RRGGBB, on a drawing surface that starts out black.
+fn pixels(width: i32, height: i32, draw: impl FnOnce(&gtk::cairo::Context)) -> impl Fn(i32, i32) -> u32 {
+    let mut surface = gtk::cairo::ImageSurface::create(gtk::cairo::Format::Rgb24, width, height).unwrap();
+    draw(&gtk::cairo::Context::new(&surface).unwrap());
+    let line = surface.stride();
+    let data = surface.data().unwrap().to_vec();
+    move |x, y| {
+        let at = (y * line + x * 4) as usize;
+        u32::from_ne_bytes(data[at..at + 4].try_into().unwrap()) & 0xff_ffff
+    }
+}
+
+#[test]
+fn progress_is_drawn_in_whole_blocks() {
+    // Twenty blocks of 7, with 3 between them
+    let at = pixels(197, 18, |to| draw::draw_blocks(to, 197, 18, 2));
+    let row: Vec<u32> = (0..32).map(|x| at(x, 9)).collect();
+    let (ink, line) = (0xe8e5da, 0x6e6b63);
+    assert_eq!(row[..20], [[ink; 7].as_slice(), &[0; 3], &[ink; 7], &[0; 3]].concat(), "two are full");
+    assert_eq!(row[21..26], [0; 5], "the next one is hollow");
+    let top: Vec<u32> = (20..27).map(|x| at(x, 0)).collect();
+    assert!(top.contains(&ink) && top.iter().any(|c| *c != ink), "and dashed: {top:x?}");
+    let empty: Vec<u32> = (30..37).map(|x| at(x, 0)).collect();
+    assert_eq!(empty, [line; 7]);
+    assert_eq!([at(30, 9), at(33, 9), at(36, 9), at(37, 9), at(196, 9), at(33, 17)], [line, 0, line, 0, line, line]);
+}
+
+#[test]
+fn icons_and_pictures_fill_their_square() {
+    let picture = screens::art::picture(120);
+    let at = pixels(120, 120, |to| draw::draw_art(to, &picture, 120, [1.0; 3]));
+    let colour = |n: usize| picture.shapes[n].0.unwrap();
+    assert_eq!((at(0, 0), at(119, 0)), (colour(0), colour(0)), "the sky");
+    assert_eq!(at(84, 36), colour(1), "the sun");
+    assert_eq!(at(119, 119), colour(3), "the hill in front");
+
+    let icon = screens::art::icon("pc");
+    let at = pixels(48, 48, |to| draw::draw_art(to, &icon, 48, [1.0, 0.0, 0.0]));
+    let seen: Vec<_> = (0..48 * 48).filter(|n| at(n % 48, n / 48) != 0).collect();
+    assert!(seen.iter().all(|n| at(n % 48, n / 48) & 0xffff == 0), "only its own colour");
+    let (left, right) = (seen.iter().map(|n| n % 48).min().unwrap(), seen.iter().map(|n| n % 48).max().unwrap());
+    assert!(left < 10 && right > 37, "{left} to {right}");
+}
+
+#[test]
+fn the_dots_let_a_part_through() {
+    let at = pixels(8, 8, |to| draw::draw_dots(to, 8, 8));
+    let rows: Vec<String> =
+        (0..8).map(|y| (0..8).map(|x| if at(x, y) == 0x121211 { '#' } else { '.' }).collect()).collect();
+    assert_eq!(rows[..4], ["###.###.", "##..##..", "#.###.##", "..##..##"]);
+    assert_eq!(rows[4..], rows[..4]);
+}
+
+#[gtk::test]
+fn rows_and_cards_have_their_words_and_sizes() {
+    let window = open("");
+    shows(&window, "Yours");
+    press(&window, "to:laptop");
+    for text in ["Holiday plan.pdf", "1.3 MB"] {
+        shows(&window, text);
+    }
+    assert!(!find::<gtk::Button>(&window, "file:Holiday plan.pdf").has_css_class("small"));
+    press(&window, "leave");
+    press(&window, "page:received");
+    shows(&window, "Open");
+    shows(&window, " from Old laptop");
+    press(&window, "page:settings");
+    assert!(find::<gtk::Button>(&window, "try:Home").has_css_class("small"));
+    let remove = find::<gtk::Button>(&window, "remove:laptop");
+    assert!(!remove.parent().unwrap().has_css_class("small"), "a row with a button is higher");
+    press(&window, "folder");
+    let heading = find::<gtk::Button>(&window, "leave").parent().unwrap().parent().unwrap().first_child().unwrap();
+    assert!(heading.has_css_class("heading"));
 }
