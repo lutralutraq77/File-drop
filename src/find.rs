@@ -84,19 +84,24 @@ pub fn find_among(to: &[(Ipv4Addr, Way)], port: u16, wait: Duration) -> io::Resu
     // Different for each search, so that late answers to an earlier one don't count.
     let number = std::time::UNIX_EPOCH.elapsed().map_or(0, |t| t.as_nanos() as u64) ^ std::process::id() as u64;
     let start = Instant::now();
-    let mut next = start;
+    let (mut next, mut asked) = (start, false);
     let mut found: Vec<Device> = Vec::new();
     let mut room = [0; 512];
-    while let Some(left) = wait.checked_sub(start.elapsed()).filter(|l| !l.is_zero()) {
+    // Asking everyone can take a slow phone a while, and answers need their time after that.
+    let mut end = start + wait;
+    while Instant::now() < end {
         if Instant::now() >= next {
             next += AGAIN;
             for (ip, way) in to {
                 // One network can be unreachable while another works.
                 let _ = socket.send_to(&ask(*way, number), (*ip, port));
             }
+            if !asked {
+                (asked, end) = (true, Instant::now() + wait);
+            }
         }
-        let until_next = next.saturating_duration_since(Instant::now());
-        socket.set_read_timeout(Some(left.min(until_next).max(Duration::from_millis(1))))?;
+        let quiet = next.min(end).saturating_duration_since(Instant::now());
+        socket.set_read_timeout(Some(quiet.max(Duration::from_millis(1))))?;
         let Ok((n, from)) = socket.recv_from(&mut room) else { continue };
         let Some((way, port, name)) = read_answer(&room[..n], number) else { continue };
         let at = SocketAddr::new(from.ip(), port);
