@@ -58,16 +58,17 @@ class MainActivity : Activity() {
     private fun draw() {
         page.removeAllViews()
         text("This phone is called \"${Program.name(this)}\".")
-        State.offer?.let { offer ->
-            text("${offer.from} wants to send ${offer.file} (${Formatter.formatFileSize(this, offer.size)})")
-            button("Accept") { startService(ReceiveService.order(this, ReceiveService.YES, offer.number)) }
-            button("Decline") { startService(ReceiveService.order(this, ReceiveService.NO, offer.number)) }
-        }
         if (State.receiving) {
             text("Ready to receive, also when the app is closed.")
             button("Stop receiving") { startService(ReceiveService.order(this, ReceiveService.STOP)) }
         } else {
             button("Start receiving") { startForegroundService(ReceiveService.order(this, ReceiveService.START)) }
+        }
+        // Below Stop: when a question runs out while someone taps Accept, the tap must not land on Stop.
+        State.offer?.let { offer ->
+            text("${offer.from} wants to send ${offer.file} (${Formatter.formatFileSize(this, offer.size)})")
+            button("Accept") { startService(ReceiveService.order(this, ReceiveService.YES, offer.number)) }
+            button("Decline") { startService(ReceiveService.order(this, ReceiveService.NO, offer.number)) }
         }
         button("Choose a file to send") {
             val open = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
