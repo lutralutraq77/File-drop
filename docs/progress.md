@@ -12,7 +12,7 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 ## Steps
 
 1. Gather references and set the target: open
-   - Brief: draft in [brief.md](brief.md)
+   - Brief: done, approved. See [brief.md](brief.md)
    - Risk test: built before the brief was written, in pull request 1. Open until it has been tried on the real phone and computer. Its code is a test, not the start of the app.
    - Risks list: draft in [risks.md](risks.md)
 2. Build the mock-up: open
@@ -26,4 +26,4 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 
 ## Approvals
 
-None yet.
+1. The brief, with the one-time check when two devices first meet: 29 December 2026
