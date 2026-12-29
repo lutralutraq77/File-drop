@@ -15,6 +15,7 @@
 | 9 | File names show up in logs or on a locked screen | Whoever sees the screen or logs | No file names in logs, and none on a locked screen |
 | 10 | Your device name tells others on the Wi-Fi who you are | Anyone on the same Wi-Fi | The name can be changed. What strangers see is decided in the spec |
 | 11 | Someone else on the same Tailscale network reaches the app | A colleague, a guest or a stolen device in that network | The same symbols, keys and Accept as on Wi-Fi. Being in the private network counts for nothing by itself |
+| 12 | A device stays visible on the home network while a VPN is on | Someone else on a shared or public network | With a VPN on, the app answers only on the VPN's own address. A test checks that it is silent on the home network, also right after the VPN is switched on |
 
 ## Questions for a qualified person
 

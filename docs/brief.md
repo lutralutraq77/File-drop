@@ -1,6 +1,6 @@
 # File-drop: brief
 
-**Approved on 29 December 2026, and again the same day with Tailscale added (must-have 11).** A change to it needs a new yes. It replaces [PLAN.md](PLAN.md) where the two differ.
+**Approved on 29 December 2026. Must-have 11 has changed since then, so the brief waits for a new yes.** It replaces [PLAN.md](PLAN.md) where the two differ.
 
 ## Who it is for
 
@@ -20,9 +20,13 @@ It has to be safe enough for private files. So this is a **Full** project with t
 8. The first time two devices meet, both show the same few symbols and you confirm once on each that they match. After that, never again. Without this, another device on the network could pretend to be yours.
 9. Nothing is saved until the receiver accepts.
 10. A device can be removed, and is then a stranger again.
-11. It also works when the devices are not in the same home network but are joined by Tailscale:
-    - Devices that have met before are found there by themselves. The two seconds of must-have 5 count only in the home network.
-    - A device that hasn't been met there is added once by its address, and the symbols are compared as usual.
+11. A VPN decides where a device can be found:
+    - **No VPN on:** the device is found on the home network, as in must-have 5.
+    - **Any VPN on:** the device is hidden on the home network, and can be reached only through that VPN.
+    - **All devices on Tailscale:** they find each other by themselves, also away from home and also the first time. Nobody types an address. The symbols are still compared once. The two seconds of must-have 5 count only in the home network.
+    - **Another VPN:** the first version finds nothing through it, and says that the VPN is why.
+
+What must-have 11 costs: a device with a VPN on and a device without one don't find each other, even in the same room. The computer does the finding on Tailscale, because an Android app can't see who else is there. So two phones without a computer don't find each other on Tailscale in the first version.
 
 ## Before the release
 
@@ -34,6 +38,7 @@ It has to be safe enough for private files. So this is a **Full** project with t
 - A server of our own for sending over the internet
 - iPhone, Mac and Windows
 - Sending without a shared home network or Tailscale
+- Finding devices through any VPN other than Tailscale
 - Twingate. It is for a later version: its documentation shows no way to reach a phone, so the phone would have to keep a connection open
 
 ## Built with
