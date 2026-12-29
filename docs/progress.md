@@ -4,7 +4,7 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 
 ## Size
 
-**Full, with the extra checks for sensitive data.** Steps 7 and 8 are both done.
+**Full, with the extra checks for sensitive data.** No step is skipped.
 
 - Who uses it: only the owner for now, maybe others later (29 December 2026)
 - Sensitive data: yes, private files too (29 December 2026)
