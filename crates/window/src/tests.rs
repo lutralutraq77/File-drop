@@ -273,6 +273,15 @@ fn the_dots_let_a_part_through() {
 }
 
 #[gtk::test]
+fn the_chosen_files_stand_in_the_bottom_bar() {
+    let window = open("choose;file:Holiday plan.pdf;picked");
+    let foot = window.foot.clone().upcast();
+    assert_eq!(words(&foot), ["Holiday plan.pdf", "1.3 MB", "Change", "Clear"]);
+    press(&window, "unpick");
+    until("an empty bar", || words(&foot) == ["Choose files"]);
+}
+
+#[gtk::test]
 fn rows_and_cards_have_their_words_and_sizes() {
     let window = open("");
     shows(&window, "Yours");
