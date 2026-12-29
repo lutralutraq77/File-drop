@@ -164,4 +164,15 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert!(found[0].took >= AGAIN);
     }
+
+    /// Asking this many takes longer than the wait. The one that answers must still be heard.
+    #[test]
+    fn answers_get_their_time_after_a_slow_round() {
+        let socket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = socket.local_addr().unwrap().port();
+        std::thread::spawn(move || be_found(&socket, 1, "Patient"));
+        let mut to = vec![(Ipv4Addr::new(127, 0, 0, 9), Way::Direct); 60_000];
+        to.push((Ipv4Addr::LOCALHOST, Way::Direct));
+        assert_eq!(find_among(&to, port, Duration::from_millis(30)).unwrap().len(), 1);
+    }
 }
