@@ -1,0 +1,58 @@
+/* nami-ink: paper #121211, panel #1a1a18, line #6e6b63, dim #a9a69c, ink #e8e5da, and no other colours.
+   Line heights are parts of the font's own height: 1.15 comes to 1.45 on the web.
+   The system's own look is switched off first, so nothing of it shines through. */
+* { all: unset; }
+window { background: #121211; color: #e8e5da; caret-color: #e8e5da; font: 400 15px "Adwaita Sans", "Inter", sans-serif; line-height: 1.15; }
+button:focus-visible { outline: 2px solid #e8e5da; outline-offset: 2px; }
+.mono { font-family: "JetBrains Mono", monospace; font-size: 13px; line-height: 1.1; }
+.dim { color: #a9a69c; }
+.heading { font-size: 20px; font-weight: 600; line-height: 1.075; }
+.group > .buttons { margin-top: 8px; }
+.label, .bold { font-weight: 600; }
+
+.button { min-height: 22px; padding: 6px 16px; border: 1px solid #6e6b63; background: #1a1a18; font-weight: 500; }
+.button:hover, .button.solid { background: #e8e5da; color: #121211; border-color: #e8e5da; }
+.button:disabled { background: none; color: #a9a69c; border: 1px dashed #6e6b63; }
+
+.choice { border: 1px solid #6e6b63; }
+.choice button { min-height: 26px; padding: 4px 14px; background: #1a1a18; font-weight: 500; }
+.choice button + button { border-left: 1px solid #6e6b63; }
+.choice button:hover, .choice button.solid { background: #e8e5da; color: #121211; }
+
+.tabs { padding: 14px 20px 0; }
+.body { padding: 20px; }
+.foot { border-top: 1px solid #6e6b63; background: #1a1a18; padding: 14px 20px; }
+
+.list { border: 1px solid #6e6b63; background: #1a1a18; }
+.row { min-height: 44px; padding: 4px 14px; }
+.row.small { min-height: 34px; }
+.row + .row { border-top: 1px solid #6e6b63; }
+.row .title { font-weight: 500; }
+.row .note { color: #a9a69c; min-height: 22px; }
+button.row:hover, button.row.solid { background: #e8e5da; color: #121211; }
+button.row:hover .note, button.row.solid .note { color: #121211; }
+button.row:focus-visible { outline-offset: -5px; }
+button.row.solid:focus-visible, button.row:hover:focus-visible { outline-color: #121211; }
+.thumb { border: 1px solid #6e6b63; min-width: 38px; min-height: 38px; }
+
+.card { border: 1px solid #6e6b63; background: #1a1a18; padding: 20px; min-height: 108px; }
+.card .name { font-size: 18px; font-weight: 600; line-height: 1.075; }
+.card .note { font-size: 14px; color: #a9a69c; }
+.card:hover, .card:drop(active) { background: #e8e5da; color: #121211; border-color: #e8e5da; }
+.card:hover .note, .card:drop(active) .note { color: #121211; }
+
+.symbols { border: 2px solid #e8e5da; }
+.symbols > box { padding: 20px 4px 14px; font-weight: 600; }
+.symbols > box + box { border-left: 1px solid #6e6b63; }
+
+entry { min-height: 40px; padding: 0 12px; border: 1px solid #6e6b63; background: #1a1a18; font-size: 16px; }
+entry:focus-within { outline: 2px solid #e8e5da; outline-offset: 2px; }
+entry selection { background: #e8e5da; color: #121211; }
+
+.dialog { border: 2px solid #e8e5da; background: #1a1a18; }
+.dialog .button { min-height: 30px; }
+.dialog .beside { min-height: 28px; }
+
+scrollbar { background: #121211; }
+.dialog scrollbar { background: #1a1a18; }
+scrollbar slider { min-width: 8px; min-height: 40px; background: #6e6b63; }

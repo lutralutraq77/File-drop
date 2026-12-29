@@ -1,0 +1,10 @@
+[package]
+name = "file-drop-window"
+description = "File-drop's window on the computer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+gtk4 = { version = "0.9", features = ["v4_6"] }
+screens = { path = "../screens" }

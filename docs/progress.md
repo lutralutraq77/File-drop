@@ -18,9 +18,9 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 2. Build the mock-up: open. The owner asked to start it before the risk test's result
    - Three versions of the main screen, as a clickable web page: done. The owner picked Cards on 29 December 2026
    - The clickable mock-up with every screen, in the owner's own dark e-ink style: made. The owner's first comments, on Settings, are done
-   - Toolkits: measured, waits for the owner's choice. See [toolkits.md](toolkits.md)
-   - Every main screen in the real stack: open
-3. Refine the front end: open
+   - Toolkits: done. The owner chose GTK 4 for the computer on 29 December 2026. The phone uses Android's own views. See [toolkits.md](toolkits.md)
+   - Every main screen in the real stack: made, for the computer and the phone, with made-up data. Each screen was compared with the mock-up. See [SCREENS.md](SCREENS.md)
+3. Refine the front end: open. Starts when the owner has tried the screens
 4. Write the spec outline: open
 5. Check the spec against the front end: open
 6. Build one feature at a time: open

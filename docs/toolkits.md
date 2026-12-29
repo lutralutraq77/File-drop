@@ -20,7 +20,11 @@ The part that waits for files needs no toolkit at all. The test program's `liste
 - Iced 0.14, the newest, is built on winit 0.30. On Wayland, that version can't take a file dragged onto the window. A test version of winit 0.31 can.
 - Drawing everything ourselves means also writing text fields, keyboard control and support for screen readers.
 
-## Suggested
+## In Sway
+
+The owner uses Sway, so the best two were measured there again, on a virtual screen: Iced used 29 MB and GTK 27 MB. File-drop's real window, with every screen in it, uses 29 MB. Its program is 0.7 MB.
+
+## Chosen on 29 December 2026
 
 - **Computer:** plain GTK 4, drawn by the processor, in a program that starts with the window and ends with it. The waiting part is a separate small program without a toolkit.
-- **Phone:** Android's own views, as in the test app, with no toolkit added. Jetpack Compose would add its own library to the app, and these screens don't need it. Not measured.
+- **Phone:** Android's own views, with no toolkit added. The app with the made-up screens is 3.5 MB, with the programs for two kinds of processor in it.

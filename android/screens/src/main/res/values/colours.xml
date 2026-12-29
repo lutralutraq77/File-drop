@@ -1,0 +1,9 @@
+<!-- nami-ink: these six colours, and no others. -->
+<resources>
+    <color name="paper">#121211</color>
+    <color name="panel">#1A1A18</color>
+    <color name="line">#6E6B63</color>
+    <color name="dim">#A9A69C</color>
+    <color name="ink">#E8E5DA</color>
+    <color name="soft">#3D3C37</color>
+</resources>
