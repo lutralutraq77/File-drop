@@ -1,0 +1,21 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "io.github.lutralutraq77.filedrop"
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
+    defaultConfig {
+        applicationId = "io.github.lutralutraq77.filedrop"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 1
+        versionName = "test 1"
+    }
+    // The Rust program is run as a program, so it has to be a real file on the phone.
+    packaging { jniLibs { useLegacyPackaging = true } }
+}
+
+kotlin { jvmToolchain(21) }

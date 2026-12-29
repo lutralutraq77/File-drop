@@ -1,0 +1,10 @@
+[package]
+name = "home-network"
+description = "The addresses that this computer has in its networks, home networks first"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+
+[target."cfg(not(windows))".dependencies]
+libc = "0.2"
