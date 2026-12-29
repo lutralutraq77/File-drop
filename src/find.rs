@@ -165,14 +165,17 @@ mod tests {
         assert!(found[0].took >= AGAIN);
     }
 
-    /// Asking this many takes longer than the wait. The one that answers must still be heard.
+    /// Asking this many takes longer than the wait. All who answer must still be heard, not only the first.
     #[test]
     fn answers_get_their_time_after_a_slow_round() {
-        let socket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let port = socket.local_addr().unwrap().port();
-        std::thread::spawn(move || be_found(&socket, 1, "Patient"));
+        let one = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = one.local_addr().unwrap().port();
+        let two = UdpSocket::bind((Ipv4Addr::new(127, 0, 0, 2), port)).unwrap();
+        for socket in [one, two] {
+            std::thread::spawn(move || be_found(&socket, 1, "Patient"));
+        }
         let mut to = vec![(Ipv4Addr::new(127, 0, 0, 9), Way::Direct); 60_000];
-        to.push((Ipv4Addr::LOCALHOST, Way::Direct));
-        assert_eq!(find_among(&to, port, Duration::from_millis(30)).unwrap().len(), 1);
+        to.extend([1, 2].map(|n| (Ipv4Addr::new(127, 0, 0, n), Way::Direct)));
+        assert_eq!(find_among(&to, port, Duration::from_millis(30)).unwrap().len(), 2);
     }
 }
