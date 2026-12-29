@@ -12,7 +12,7 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 ## Steps
 
 1. Gather references and set the target: open
-   - Brief: check again. Must-have 11 (what a VPN changes) was rewritten, 12 (choosing the folder) and 13 (as light as possible) are new, and they wait for approval. See [brief.md](brief.md)
+   - Brief: done, approved again with what a VPN changes, choosing the folder, and how light it has to be. See [brief.md](brief.md)
    - Risk test: also has to cover finding each other on Tailscale, and staying hidden on the home network while a VPN is on. Built before the brief was written, in pull request 1. Open until it has been tried on the real phone and computer. Its code is a test, not the start of the app.
    - Risks list: checked again after Tailscale was added. Draft in [risks.md](risks.md)
 2. Build the mock-up: open. The owner asked to start it before the risk test's result
@@ -32,3 +32,4 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 
 1. The brief, with the one-time check when two devices first meet: 29 December 2026
 2. The brief again, with Tailscale added and Twingate left for later: 29 December 2026. The owner added the same day that it has to work on the home network (LAN)
+3. The brief again, with must-haves 11 (what a VPN changes), 12 (choosing the folder) and 13 (as light as possible): 29 December 2026

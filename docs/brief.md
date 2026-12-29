@@ -1,6 +1,6 @@
 # File-drop: brief
 
-**Approved on 29 December 2026. Must-have 11 has changed and 12 and 13 are new since then, so the brief waits for a new yes.** It replaces [PLAN.md](PLAN.md) where the two differ.
+**Approved on 29 December 2026, with must-haves 11 to 13 added the same day.** A change to it needs a new yes. It replaces [PLAN.md](PLAN.md) where the two differ.
 
 ## Who it is for
 
