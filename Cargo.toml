@@ -1,0 +1,15 @@
+[package]
+name = "file-drop"
+description = "Send files between Linux and Android, as easily as AirDrop"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+home-network = { path = "crates/home-network" }
+
+[workspace]
+members = ["crates/home-network"]
+
+[profile.release]
+strip = true
