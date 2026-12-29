@@ -16,7 +16,7 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
    - Risk test: also has to cover Tailscale and Twingate. Built before the brief was written, in pull request 1. Open until it has been tried on the real phone and computer. Its code is a test, not the start of the app.
    - Risks list: check again, for the same reason. Draft in [risks.md](risks.md)
 2. Build the mock-up: open. The owner asked to start it before the risk test's result
-   - Three versions of the main screen, as a clickable web page: built, waiting for the owner's pick
+   - Three versions of the main screen, as a clickable web page: done. The owner picked Cards on 29 December 2026
    - Every main screen in the real stack: open
 3. Refine the front end: open
 4. Write the spec outline: open
