@@ -1,6 +1,6 @@
 # File-drop: plan
 
-Agreed on 29 December 2026.
+Agreed on 29 December 2026. [brief.md](brief.md), approved later that day, replaces it where the two differ.
 
 ## Recommendation
 
