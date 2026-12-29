@@ -29,4 +29,4 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 ## Approvals
 
 1. The brief, with the one-time check when two devices first meet: 29 December 2026
-2. The brief again, with Tailscale added and Twingate left for later: 29 December 2026
+2. The brief again, with Tailscale added and Twingate left for later: 29 December 2026. The owner added the same day that it has to work on the home network (LAN)
