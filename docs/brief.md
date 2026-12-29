@@ -6,7 +6,7 @@
 
 One person, sending files between their own Linux computer and Android phone. It may be shared with others later.
 
-Private files will be sent with it, such as health or bank papers, or other people's details. So this is a **Full** project with the extra safety checks.
+It has to be safe enough for private files. So this is a **Full** project with the extra safety checks.
 
 ## Must-haves
 
