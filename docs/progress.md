@@ -4,18 +4,17 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 
 ## Size
 
-Open. It depends on whether private files will be sent.
+**Full, with the extra checks for sensitive data.** Steps 7 and 8 are both done.
 
 - Who uses it: only the owner for now, maybe others later (29 December 2026)
-- Sensitive data: asked on 29 December 2026
-- Suggested: Full, with the extra checks for sensitive data
+- Sensitive data: yes, private files too (29 December 2026)
 
-## Steps (if Full)
+## Steps
 
 1. Gather references and set the target: open
    - Brief: draft in [brief.md](brief.md)
    - Risk test: built before the brief was written, in pull request 1. Open until it has been tried on the real phone and computer. Its code is a test, not the start of the app.
-   - Risks list: open
+   - Risks list: draft in [risks.md](risks.md)
 2. Build the mock-up: open
 3. Refine the front end: open
 4. Write the spec outline: open
