@@ -12,9 +12,9 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 ## Steps
 
 1. Gather references and set the target: open
-   - Brief: check again. Must-have 11 (Tailscale and Twingate) was asked for on 29 December 2026 and waits for approval. See [brief.md](brief.md)
-   - Risk test: also has to cover Tailscale and Twingate. Built before the brief was written, in pull request 1. Open until it has been tried on the real phone and computer. Its code is a test, not the start of the app.
-   - Risks list: check again, for the same reason. Draft in [risks.md](risks.md)
+   - Brief: done, approved again with Tailscale added. See [brief.md](brief.md)
+   - Risk test: also has to cover Tailscale. Built before the brief was written, in pull request 1. Open until it has been tried on the real phone and computer. Its code is a test, not the start of the app.
+   - Risks list: checked again after Tailscale was added. Draft in [risks.md](risks.md)
 2. Build the mock-up: open. The owner asked to start it before the risk test's result
    - Three versions of the main screen, as a clickable web page: done. The owner picked Cards on 29 December 2026
    - Every main screen in the real stack: open
@@ -29,3 +29,4 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 ## Approvals
 
 1. The brief, with the one-time check when two devices first meet: 29 December 2026
+2. The brief again, with Tailscale added and Twingate left for later: 29 December 2026
