@@ -12,12 +12,13 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 ## Steps
 
 1. Gather references and set the target: open
-   - Brief: check again. Must-have 11 (what a VPN changes) was rewritten and waits for approval. See [brief.md](brief.md)
+   - Brief: check again. Must-have 11 (what a VPN changes) was rewritten, 12 (choosing the folder) and 13 (as light as possible) are new, and they wait for approval. See [brief.md](brief.md)
    - Risk test: also has to cover finding each other on Tailscale, and staying hidden on the home network while a VPN is on. Built before the brief was written, in pull request 1. Open until it has been tried on the real phone and computer. Its code is a test, not the start of the app.
    - Risks list: checked again after Tailscale was added. Draft in [risks.md](risks.md)
 2. Build the mock-up: open. The owner asked to start it before the risk test's result
    - Three versions of the main screen, as a clickable web page: done. The owner picked Cards on 29 December 2026
-   - The clickable mock-up with every screen, in the owner's own dark e-ink style: made, waits for the owner to try it
+   - The clickable mock-up with every screen, in the owner's own dark e-ink style: made. The owner's first comments, on Settings, are done
+   - Toolkits: measured, waits for the owner's choice. See [toolkits.md](toolkits.md)
    - Every main screen in the real stack: open
 3. Refine the front end: open
 4. Write the spec outline: open
