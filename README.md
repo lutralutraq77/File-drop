@@ -17,5 +17,6 @@ Send files between Linux and Android, as easily as AirDrop.
 ```sh
 cargo build --release                       # target/release/file-drop
 ANDROID_HOME=~/Android/Sdk android/build.sh # android/app/build/outputs/apk/debug/app-debug.apk
+(cd android && gradle testDebugUnitTest)     # the test of the Android screen
 bash scripts/check.sh                       # the check. It covers the Rust code, not the Android app
 ```

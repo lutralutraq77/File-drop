@@ -16,6 +16,13 @@ android {
     }
     // The Rust program is run as a program, so it has to be a real file on the phone.
     packaging { jniLibs { useLegacyPackaging = true } }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
 kotlin { jvmToolchain(21) }
+
+// Only for the tests. Nothing of these goes into the app.
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16")
+}
