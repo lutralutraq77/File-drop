@@ -102,7 +102,7 @@ class ReceiveService : Service() {
     private fun answer(yes: Boolean, number: String) {
         manager.cancel(2)
         State.post { offer = null }
-        val typing = program?.outputStream ?: return
+        val typing = program?.outputStream ?: return stopSelf()
         thread {
             try {
                 typing.write("${if (yes) "yes" else "no"} $number\n".toByteArray())
