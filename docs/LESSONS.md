@@ -6,3 +6,4 @@
 - `*:focus-visible` in GTK also matches everything around the widget with the focus. Use `button:focus-visible`.
 - `cargo mutants` in this folder only looks at the main package, so `scripts/mutation.sh` says "No mutants to test" for a change in `crates/`. Run `xvfb-run -a cargo mutants --workspace --in-diff <a file with the diff>` for those.
 - Maven Central can refuse a cloud session with "429 Too Many Requests". The mirror `https://maven-central.storage-download.googleapis.com/maven2` has the same files, also for Robolectric (`robolectric.dependency.repo.url`).
+- Two GTK applications without a name clash in one program when there is a session bus, as on GitHub and a normal desktop, but not in a cloud session. Give each test its own name, and try the window's tests with `dbus-run-session -- xvfb-run -a cargo test -p file-drop-window`.

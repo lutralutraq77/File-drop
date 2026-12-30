@@ -5,10 +5,14 @@ use gtk::glib;
 use gtk::prelude::*;
 use gtk4 as gtk;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 fn open(taps: &str) -> Rc<Window> {
-    let app = gtk::Application::new(None::<&str>, gtk::gio::ApplicationFlags::NON_UNIQUE);
+    // Each test has a name of its own. On a computer with a session bus, two nameless ones would clash.
+    static COUNT: AtomicU32 = AtomicU32::new(0);
+    let name = format!("io.github.lutralutraq77.FileDrop.test{}", COUNT.fetch_add(1, Ordering::Relaxed));
+    let app = gtk::Application::new(Some(&name), gtk::gio::ApplicationFlags::NON_UNIQUE);
     app.register(gtk::gio::Cancellable::NONE).unwrap();
     let window = Window::open(&app, taps);
     // GTK draws in its own time.
