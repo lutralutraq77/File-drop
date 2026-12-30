@@ -23,7 +23,7 @@ Workflow: project-build-workflow. The pieces and their count are in [STATUS.md](
 3. Refine the front end: open. Starts when the owner has tried the screens
 4. Write the spec outline: open
 5. Check the spec against the front end: open
-6. Build one feature at a time: open
+6. Build one feature at a time: open. No feature is started. The owner asked for the structure of the final apps ahead of steps 3 to 5, on 30 December 2026: made, see [ARCHITECTURE.md](ARCHITECTURE.md). It doesn't choose how files travel
 7. Test the whole product: open
 8. Verify and release: open
 9. Learn and plan the next round: open

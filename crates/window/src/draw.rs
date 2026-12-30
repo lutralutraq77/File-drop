@@ -1,11 +1,11 @@
 //! Turns the parts of a screen into GTK's widgets.
 
 use crate::{Window, layout};
+use contract::File;
 use gtk::prelude::*;
 use gtk::{cairo, gdk, gio};
 use gtk4 as gtk;
 use screens::art::{Art, Pen, icon};
-use screens::data::File;
 use screens::part::{Button, Card, Dialog, Front, Part, Row, Screen, Words};
 use std::cell::Cell;
 use std::rc::Rc;

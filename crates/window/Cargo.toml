@@ -6,5 +6,10 @@ edition = "2024"
 publish = false
 
 [dependencies]
+background = { path = "../background" }
+contract = { path = "../contract" }
 gtk4 = { version = "0.9", features = ["v4_6"] }
 screens = { path = "../screens" }
+
+[dev-dependencies]
+made-up = { path = "../made-up" }

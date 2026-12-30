@@ -1,6 +1,6 @@
 # Status: File-drop
 
-Updated: 29 December 2026
+Updated: 30 December 2026
 
 ## Pieces
 
@@ -10,7 +10,7 @@ Finished when: a file goes from the phone to the computer, or back, with Share, 
 
 1. Prove the connection: in progress (left: the test on the real phone and computer, and the choice)
 2. Clickable mock-up: in progress (left: the owner tries the screens on the real computer and phone, two rounds of changes at most, and approves the design)
-3. The app: not started
+3. The app: in progress (done: the structure of both apps, with a made-up engine, see [ARCHITECTURE.md](ARCHITECTURE.md). Left: the approved design and spec, then every feature)
 4. Test and release: not started
 
 ## Decisions
@@ -20,6 +20,7 @@ Finished when: a file goes from the phone to the computer, or back, with Share, 
 - Rust, with Kotlin only for Android's screens and share menu.
 - For one person now, maybe shared later. So nothing under GPL is copied without asking.
 - GTK 4 draws the computer's window, and Android's own views the phone's screens. Both draw the same description, made in `crates/screens`. Chosen on 29 December 2026.
+- On the computer a small background program does the work, and the window only shows it.
 - The test app has no encryption. The real one will.
 
 ## Next step

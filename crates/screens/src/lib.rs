@@ -4,15 +4,15 @@
 //! Nothing here runs by itself: [`App::next`] says when the screen can change without a tap.
 
 pub mod art;
-pub mod data;
 pub mod part;
 mod transfer;
 pub mod wire;
 
-use data::{File, Got, On, Situation};
+use contract::{Command, Device, Engine, File, Kind, Looking, Network, On, Stage, State, total};
+use made_up::{MadeUp, Situation};
 use part::{Button, Card, Dialog, Front, Part, Row, Screen, Words, button, mono, plain, row};
+use std::os::fd::RawFd;
 use std::time::Duration;
-use transfer::{State, Transfer};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
@@ -39,78 +39,73 @@ enum Open {
 
 pub struct App {
     on: On,
-    /// The time since the app started.
-    now: Duration,
+    /// What does the work. Everything that isn't only about the screens is asked of it.
+    engine: Box<dyn Engine>,
     page: Page,
     open: Option<Open>,
-    name: String,
-    receiving: bool,
-    folder: String,
     /// A folder that was typed but isn't there.
     missing: Option<String>,
     folders: Vec<String>,
-    /// The devices that were met before.
-    met: Vec<String>,
     picked: Vec<File>,
-    received: Vec<Got>,
-    transfer: Option<Transfer>,
-    situation: Situation,
-    looking_until: Option<Duration>,
+    /// Whether the end of the sending was seen that is on the screen.
+    sent: bool,
     /// The field someone is typing in, and what is in it so far.
     draft: Option<(String, String)>,
 }
 
-/// How long looking takes. DEMO: the made-up time.
-const LOOKING: Duration = Duration::from_millis(1500);
-
 impl App {
+    /// DEMO: with made-up devices, files and transfers
     pub fn new(on: On) -> App {
-        let folders = data::folders(on);
+        App::with(on, Box::new(MadeUp::new(on)))
+    }
+
+    pub fn with(on: On, engine: Box<dyn Engine>) -> App {
         App {
             on,
-            now: Duration::ZERO,
+            engine,
             page: Page::Send,
             open: None,
-            name: own_name(on).into(),
-            receiving: true,
-            folder: folders[0].clone(),
             missing: None,
-            folders,
-            met: vec!["laptop".into()],
+            folders: made_up::folders(on),
             picked: vec![],
-            received: data::received(on),
-            transfer: None,
-            situation: Situation::Home,
-            looking_until: None,
+            sent: false,
             draft: None,
         }
     }
 
+    fn state(&self) -> &State {
+        self.engine.state()
+    }
+
+    /// Asks for something, and takes over what it changed.
+    fn tell(&mut self, command: Command) {
+        self.engine.tell(command);
+        self.settle();
+    }
+
     /// Lets time pass. `now` is the time since the app started.
     pub fn at(&mut self, now: Duration) {
-        self.now = now;
-        self.looking_until = self.looking_until.filter(|end| *end > now);
-        if let Some(t) = &mut self.transfer
-            && t.at(now, self.situation)
-        {
-            match t.state {
-                State::Done if t.sending => self.picked.clear(),
-                State::Done => {
-                    let new = t.files.iter().map(|f| Got { file: f.clone(), from: t.name.clone() });
-                    self.received.splice(0..0, new);
-                }
-                _ => {}
-            }
-            if t.met() && !self.met.contains(&t.with) {
-                self.met.push(t.with.clone());
-            }
+        self.engine.at(now);
+        self.settle();
+    }
+
+    /// Files that were sent don't stay picked.
+    fn settle(&mut self) {
+        let sent = self.state().transfer.as_ref().is_some_and(|t| t.sending && t.stage == Stage::Done);
+        if sent && !self.sent {
+            self.picked.clear();
         }
+        self.sent = sent;
     }
 
     /// When the screen can change by itself, if at all. Until then there is nothing to do.
     pub fn next(&self) -> Option<Duration> {
-        let transfer = self.transfer.as_ref().and_then(|t| t.next(self.now, self.situation));
-        self.looking_until.into_iter().chain(transfer).min()
+        self.engine.next()
+    }
+
+    /// See [`Engine::watch`].
+    pub fn watch(&self) -> Option<RawFd> {
+        self.engine.watch()
     }
 
     /// What is in a field so far. It counts after [`App::enter`] or the next tap.
@@ -123,16 +118,14 @@ impl App {
         let Some((id, text)) = self.draft.take() else { return };
         let text = text.trim();
         match &*id {
-            "name" => {
-                self.name = if text.is_empty() { own_name(self.on).into() } else { text.chars().take(24).collect() }
-            }
+            "name" => self.tell(Command::Name(text.into())),
             "folder" => {
                 let path = if text.len() > 1 { text.trim_end_matches('/') } else { text };
                 self.missing = None;
                 if path.is_empty() {
-                    self.folder = self.folders[0].clone();
+                    self.tell(Command::Folder(self.state().downloads.clone()));
                 } else if self.folders.iter().any(|f| f == path) {
-                    self.folder = path.into();
+                    self.tell(Command::Folder(path.into()));
                 } else {
                     self.missing = Some(path.into());
                 }
@@ -153,7 +146,7 @@ impl App {
 
     /// Files were dragged onto a device. They are sent at once.
     pub fn dropped(&mut self, to: &str, files: Vec<File>) {
-        if !files.is_empty() && self.transfer.is_none() {
+        if !files.is_empty() && self.state().transfer.is_none() {
             self.picked = files;
             self.send(to);
         }
@@ -178,8 +171,8 @@ impl App {
                 self.open = Some(Open::Files { to: None, chosen });
             }
             "unpick" => self.picked.clear(),
-            "look" => self.looking_until = Some(self.now + LOOKING),
-            "network" => self.situation = Situation::Home, // DEMO: as if it was turned on in the settings
+            "look" => self.tell(Command::LookAgain),
+            "network" => self.tell(Command::Try("Home".into())), // DEMO: as if it was turned on in the settings
             "file" => {
                 if let Some(Open::Files { chosen, .. }) = &mut self.open {
                     match chosen.iter().position(|c| c == which) {
@@ -197,33 +190,32 @@ impl App {
                 }
             }
             "leave" => self.open = None,
-            "match" | "differ" | "yes" | "no" | "stop" => {
-                if let Some(t) = &mut self.transfer {
-                    if what == "yes" {
-                        t.folder.clone_from(&self.folder);
-                    }
-                    t.answer(what, self.now, self.situation);
-                }
-                self.at(self.now);
-            }
-            "done" => self.transfer = None,
+            "match" | "differ" => self.tell(Command::Match(what == "match")),
+            "yes" | "no" => self.tell(Command::Accept(what == "yes")),
+            "stop" => self.tell(Command::Stop),
+            "done" => self.tell(Command::Close),
             "retry" => {
-                if let Some(t) = self.transfer.take() {
+                if let Some(t) = self.state().transfer.clone() {
+                    self.tell(Command::Close);
                     self.picked = t.files;
-                    self.send(&t.with);
+                    self.send(&t.with.id);
                 }
             }
             "open" => self.open = Some(Open::File(which.into())),
-            "clear" => self.received.clear(),
-            "receive" => self.receiving = which == "on",
+            "clear" => self.tell(Command::ClearReceived),
+            "receive" => self.tell(Command::Receive(which == "on")),
             "folder" => {
                 self.missing = None;
-                let at = if self.folders.contains(&self.folder) { self.folder.clone() } else { self.root().into() };
+                let at = if self.folders.contains(&self.state().folder) {
+                    self.state().folder.clone()
+                } else {
+                    self.root().into()
+                };
                 self.open = Some(Open::Folder { at, new: String::new(), problem: "" });
             }
             "downloads" => {
                 self.missing = None;
-                self.folder = self.folders[0].clone();
+                self.tell(Command::Folder(self.state().downloads.clone()));
             }
             "into" => self.open = Some(Open::Folder { at: which.into(), new: String::new(), problem: "" }),
             "up" => {
@@ -237,15 +229,12 @@ impl App {
             "use" => {
                 if let Some(Open::Folder { at, .. }) = self.open.take() {
                     self.missing = None;
-                    self.folder = at;
+                    self.tell(Command::Folder(at));
                 }
             }
             "remove" => self.open = Some(Open::Remove(which.into())),
             "forget" => {
-                self.met.retain(|d| d != which);
-                if let Some(t) = self.transfer.as_mut().filter(|t| t.with == which) {
-                    t.forget();
-                }
+                self.tell(Command::Remove(which.into()));
                 self.open = None;
             }
             "try" => self.pretend(which),
@@ -255,40 +244,24 @@ impl App {
 
     /// DEMO: switches the made-up world to another situation, lets a device send something, or starts again.
     fn pretend(&mut self, which: &str) {
-        match which {
-            "again" => {
-                let now = self.now;
-                *self = App::new(self.on);
-                self.now = now;
-            }
-            "get" => {
-                let device = &data::devices(self.on, Situation::Home)[0];
-                let met = self.met.iter().any(|d| d == device.id);
-                self.transfer = Some(Transfer::new(false, device, data::incoming(self.on), met, self.now));
-                self.page = Page::Send;
-            }
-            _ => {
-                if let Some((s, _)) = Situation::ALL.iter().find(|(s, _)| format!("{s:?}") == which) {
-                    self.situation = *s;
-                    self.transfer = None;
-                    self.page = Page::Send;
-                }
-            }
+        self.tell(Command::Try(which.into()));
+        self.page = Page::Send;
+        if which == "again" {
+            (self.open, self.missing, self.folders) = (None, None, made_up::folders(self.on));
+            self.picked.clear();
         }
     }
 
     /// The files to choose from, with those first that were dragged here from somewhere else.
     fn files(&self) -> Vec<File> {
-        let known = data::files(self.on);
+        let known = made_up::files(self.on);
         let dragged = self.picked.iter().filter(|p| !known.contains(p)).cloned();
         dragged.chain(known.iter().cloned()).collect()
     }
 
     fn send(&mut self, to: &str) {
-        let device = data::devices(self.on, self.situation).into_iter().find(|d| d.id == to);
-        if let Some(device) = device.filter(|_| !self.picked.is_empty()) {
-            let met = self.met.iter().any(|d| d == to);
-            self.transfer = Some(Transfer::new(true, &device, self.picked.clone(), met, self.now));
+        if !self.picked.is_empty() && self.state().devices.iter().any(|d| d.id == to) {
+            self.tell(Command::Send(to.into(), self.picked.clone()));
             self.page = Page::Send;
         }
     }
@@ -317,7 +290,8 @@ impl App {
     }
 
     pub fn screen(&self) -> Screen {
-        let busy = self.transfer.as_ref().is_some_and(Transfer::live) && self.page != Page::Send;
+        let state = self.state();
+        let busy = state.transfer.as_ref().is_some_and(|t| t.live()) && self.page != Page::Send;
         let tab = |label: &str, act: &str, page| button(label, act).solid(self.page == page);
         Screen {
             tabs: vec![
@@ -325,9 +299,9 @@ impl App {
                 tab("Received", "page:received", Page::Received),
                 tab("Settings", "page:settings", Page::Settings),
             ],
-            narrow: self.page == Page::Settings || self.page == Page::Send && self.transfer.is_some(),
-            body: match (self.page, &self.transfer) {
-                (Page::Send, Some(t)) => t.body(&self.folder),
+            narrow: self.page == Page::Settings || self.page == Page::Send && state.transfer.is_some(),
+            body: match (self.page, &state.transfer) {
+                (Page::Send, Some(t)) => transfer::body(t, &state.folder),
                 (Page::Send, None) => self.devices(),
                 (Page::Received, _) => self.list(),
                 (Page::Settings, _) => self.settings(),
@@ -338,53 +312,54 @@ impl App {
     }
 
     fn devices(&self) -> Vec<Part> {
+        let state = self.state();
         let mut parts = vec![];
-        if !self.receiving {
+        if !state.receiving {
             let mut off = row(Front::None, "Receiving is off");
             off.note = vec![plain("Nobody can send to you.")];
             off.button = Some(button("Turn on", "receive:on"));
             parts.push(Part::List(vec![off]));
         }
-        let looking = self.situation == Situation::Looking || self.looking_until.is_some();
-        let found = data::devices(self.on, self.situation);
+        let looking = state.looking != Looking::No;
         let say = |heading: &str, text: &str, b: Button| {
             vec![Part::Heading(heading.into()), Part::Text(text.into()), Part::Buttons(vec![b.solid(true)])]
         };
-        parts.extend(match self.situation {
-            Situation::Offline => {
+        parts.extend(match state.network {
+            Network::None => {
                 say("No network", "Connect to Wi-Fi, a cable or Tailscale.", button("Open network settings", "network"))
             }
             _ if looking => vec![Part::Heading("Looking for devices".into())],
-            Situation::Vpn => say(
+            Network::OtherVpn => say(
                 "A VPN is on",
                 "It hides this device. Turn it off, or use Tailscale on both devices.",
                 button("Look again", "look"),
             ),
-            _ if found.is_empty() => say(
+            _ if state.devices.is_empty() => say(
                 "No device found",
                 "Use the same network, and turn on receiving on the other device.",
                 button("Look again", "look"),
             ),
             _ => {
-                let card = |d: data::Device| Card {
-                    icon: d.icon,
-                    name: d.name,
-                    note: if self.met.iter().any(|m| m == d.id) { "Yours" } else { "New" }.into(),
+                let card = |d: &Device| Card {
+                    icon: icon(d.kind),
+                    name: d.name.clone(),
+                    note: if state.known.iter().any(|k| k.id == d.id) { "Yours" } else { "New" }.into(),
                     act: format!("to:{}", d.id),
                 };
                 let heading = if self.picked.is_empty() { "Pick a device" } else { "Send to" };
-                vec![Part::Heading(heading.into()), Part::Cards(found.into_iter().map(card).collect())]
+                vec![Part::Heading(heading.into()), Part::Cards(state.devices.iter().map(card).collect())]
             }
         });
-        if self.situation == Situation::Tailscale && !looking {
+        if state.network == Network::Tailscale && !looking {
             parts.push(Part::Dim("Hidden on your home network.".into()));
         }
         parts
     }
 
     fn foot(&self) -> Option<(Vec<Words>, Vec<Button>)> {
-        let quiet = matches!(self.situation, Situation::Offline | Situation::Looking);
-        if self.page != Page::Send || self.transfer.is_some() || quiet {
+        let state = self.state();
+        let quiet = state.network == Network::None || state.looking == Looking::First;
+        if self.page != Page::Send || state.transfer.is_some() || quiet {
             return None;
         }
         if self.picked.is_empty() {
@@ -395,10 +370,10 @@ impl App {
     }
 
     fn list(&self) -> Vec<Part> {
-        if self.received.is_empty() {
+        if self.state().received.is_empty() {
             return vec![Part::Heading("Nothing received yet".into())];
         }
-        let rows = self.received.iter().map(|got| {
+        let rows = self.state().received.iter().map(|got| {
             let mut r = file_row(&got.file);
             r.note.push(plain(format!(" from {}", got.from)));
             opens(r)
@@ -411,16 +386,19 @@ impl App {
     }
 
     fn settings(&self) -> Vec<Part> {
+        let state = self.state();
         let phone = self.on == On::Phone;
         let name = Part::Field {
             id: "name",
             label: "Device name".into(),
-            value: self.draft("name", &self.name),
+            value: self.draft("name", &state.name),
             button: None,
         };
 
-        let on_off =
-            vec![button("On", "receive:on").solid(self.receiving), button("Off", "receive:off").solid(!self.receiving)];
+        let on_off = vec![
+            button("On", "receive:on").solid(state.receiving),
+            button("Off", "receive:off").solid(!state.receiving),
+        ];
         let also = if phone {
             "Also when File-drop is closed or the phone is locked."
         } else {
@@ -429,48 +407,52 @@ impl App {
 
         let mut folder = vec![Part::Label("Save files to".into())];
         if phone {
-            folder.push(Part::List(vec![row(Front::Icon("folder"), &self.folder)]));
+            folder.push(Part::List(vec![row(Front::Icon("folder"), &state.folder)]));
         } else {
-            let value = self.draft("folder", self.missing.as_ref().unwrap_or(&self.folder));
+            let value = self.draft("folder", self.missing.as_ref().unwrap_or(&state.folder));
             folder = vec![Part::Field { id: "folder", label: "Save files to".into(), value, button: None }];
         }
         if let Some(missing) = &self.missing {
-            folder.push(Part::Problem(format!("There is no folder {missing}. Still saving to {}.", self.folder)));
+            folder.push(Part::Problem(format!("There is no folder {missing}. Still saving to {}.", state.folder)));
         }
         let mut change = vec![button("Choose folder", "folder")];
-        if self.folder != self.folders[0] || self.missing.is_some() {
+        if state.folder != state.downloads || self.missing.is_some() {
             change.push(button("Use Downloads", "downloads"));
         }
         folder.push(Part::Buttons(change));
 
-        let mine = data::devices(self.on, Situation::Home).into_iter().filter(|d| self.met.iter().any(|m| m == d.id));
-        let mine: Vec<Row> = mine
+        let mine: Vec<Row> = state
+            .known
+            .iter()
             .map(|d| {
-                let mut r = row(Front::Icon(d.icon), d.name);
+                let mut r = row(Front::Icon(icon(d.kind)), &d.name);
                 r.button = Some(button("Remove", format!("remove:{}", d.id)));
                 r
             })
             .collect();
         let mine = if mine.is_empty() { Part::Dim("None yet".into()) } else { Part::List(mine) };
 
-        // DEMO: only here to try the made-up situations
-        let tries = Situation::ALL.iter().map(|(s, label)| {
-            let mut r = row(Front::None, *label);
-            r.act = Some(format!("try:{s:?}"));
-            r.chosen = *s == self.situation;
-            r
-        });
-        vec![
+        let mut groups = vec![
             Part::Group(vec![name]),
             Part::Group(vec![Part::Label("Receive files".into()), Part::Choice(on_off), Part::Dim(also.into())]),
             Part::Group(folder),
             Part::Group(vec![Part::Label("Your devices".into()), mine]),
-            Part::Group(vec![
+        ];
+        // DEMO: only here to try the made-up situations
+        if let Some(now) = &state.situation {
+            let tries = Situation::ALL.iter().map(|(s, label)| {
+                let mut r = row(Front::None, *label);
+                r.act = Some(format!("try:{s:?}"));
+                r.chosen = format!("{s:?}") == *now;
+                r
+            });
+            groups.push(Part::Group(vec![
                 Part::Label("Try a situation (made up)".into()),
                 Part::List(tries.collect()),
                 Part::Buttons(vec![button("Get files", "try:get"), button("Start again", "try:again")]),
-            ]),
-        ]
+            ]));
+        }
+        groups
     }
 
     fn dialog(&self, open: &Open) -> Dialog {
@@ -526,8 +508,7 @@ impl App {
                 }
             }
             Open::Remove(id) => {
-                let devices = data::devices(self.on, Situation::Home);
-                let name = devices.iter().find(|d| d.id == id).map_or("this device", |d| &d.name);
+                let name = self.state().known.iter().find(|d| d.id == *id).map_or("this device", |d| &d.name);
                 Dialog {
                     title: format!("Remove {name}?"),
                     body: vec![Part::Text("You compare symbols again next time.".into())],
@@ -544,17 +525,18 @@ impl App {
     }
 }
 
-fn own_name(on: On) -> &'static str {
-    if on == On::Computer { "Desk computer" } else { "Pocket phone" }
+fn icon(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Computer => "pc",
+        Kind::Laptop => "laptop",
+        Kind::Phone => "phone",
+        Kind::Tablet => "tablet",
+    }
 }
 
 /// The folder that this one is in.
 fn above(folder: &str) -> &str {
     folder.rsplit_once('/').map_or("", |(above, _)| above)
-}
-
-fn total(files: &[File]) -> u64 {
-    files.iter().map(|f| f.bytes).sum()
 }
 
 /// A size in words, such as "4.2 MB".

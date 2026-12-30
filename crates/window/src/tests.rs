@@ -1,20 +1,27 @@
 //! Opens the real window and uses it. Needs a screen: without one, run it under `xvfb-run`.
 
 use crate::{Window, draw, layout};
+use background::Remote;
+use contract::{Command, Engine, On};
 use gtk::glib;
 use gtk::prelude::*;
 use gtk4 as gtk;
+use screens::App;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 fn open(taps: &str) -> Rc<Window> {
+    open_with(App::new(On::Computer), taps)
+}
+
+fn open_with(content: App, taps: &str) -> Rc<Window> {
     // Each test has a name of its own. On a computer with a session bus, two nameless ones would clash.
     static COUNT: AtomicU32 = AtomicU32::new(0);
     let name = format!("io.github.lutralutraq77.FileDrop.test{}", COUNT.fetch_add(1, Ordering::Relaxed));
     let app = gtk::Application::new(Some(&name), gtk::gio::ApplicationFlags::NON_UNIQUE);
     app.register(gtk::gio::Cancellable::NONE).unwrap();
-    let window = Window::open(&app, taps);
+    let window = Window::open(&app, content, taps);
     // GTK draws in its own time.
     until("the first screen", || draw::named(&top(&window), "page:send").is_some_and(|w| w.is_mapped()));
     window
@@ -305,4 +312,28 @@ fn rows_and_cards_have_their_words_and_sizes() {
     press(&window, "folder");
     let heading = find::<gtk::Button>(&window, "leave").parent().unwrap().parent().unwrap().first_child().unwrap();
     assert!(heading.has_css_class("heading"));
+}
+
+#[gtk::test]
+fn the_window_shows_what_the_background_part_says() {
+    let place = std::env::temp_dir().join(format!("file-drop-window-{}", std::process::id()));
+    let claimed = background::claim(&place).unwrap().unwrap();
+    std::thread::spawn(|| background::Server::new(claimed, Box::new(made_up::MadeUp::new(On::Computer))).run());
+    let never = || Err(std::io::Error::other("it is there already"));
+    let window = open_with(App::with(On::Computer, Box::new(Remote::connect_at(&place, never).unwrap())), "");
+    shows(&window, "Pocket phone");
+    // Something else changes it, such as a second window. This one hears it by itself.
+    let mut other = Remote::connect_at(&place, never).unwrap();
+    other.tell(Command::Try("Offline".into()));
+    hides(&window, "Pocket phone");
+    other.tell(Command::Try("Home".into()));
+    shows(&window, "Pocket phone");
+    // And what is pressed here reaches the other.
+    press(&window, "page:settings");
+    press(&window, "receive:off");
+    until("answer", || {
+        other.at(Duration::ZERO);
+        !other.state().receiving
+    });
+    std::fs::remove_dir_all(place).unwrap();
 }

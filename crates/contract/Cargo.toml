@@ -1,0 +1,7 @@
+[package]
+name = "contract"
+description = "What File-drop's background part and its screens tell each other"
+version = "0.1.0"
+edition = "2024"
+publish = false
+

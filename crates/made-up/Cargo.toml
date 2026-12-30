@@ -1,0 +1,9 @@
+[package]
+name = "made-up"
+description = "DEMO: made-up devices, files and transfers, in the place of the real ones"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+contract = { path = "../contract" }

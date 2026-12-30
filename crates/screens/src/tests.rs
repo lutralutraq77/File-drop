@@ -61,7 +61,7 @@ fn sending(on: On, to: &str, situation: &str) -> App {
     let mut app = App::new(on);
     app.tap(&format!("try:{situation}"));
     app.tap(&format!("to:{to}"));
-    for file in &data::files(on)[..2] {
+    for file in &made_up::files(on)[..2] {
         app.tap(&format!("file:{}", file.name));
     }
     app.tap("picked");
@@ -69,8 +69,9 @@ fn sending(on: On, to: &str, situation: &str) -> App {
 }
 
 fn getting(on: On, situation: &str) -> App {
-    let mut app = App::new(on);
-    app.met.push(if on == On::Phone { "pc" } else { "phone" }.into());
+    let mut engine = MadeUp::new(on);
+    engine.meet(if on == On::Phone { "pc" } else { "phone" });
+    let mut app = App::with(on, Box::new(engine));
     app.tap(&format!("try:{situation}"));
     app.tap("try:get");
     app
@@ -444,7 +445,7 @@ fn only_settings_and_transfers_are_narrow() {
 fn many_files_are_summed_up() {
     let mut app = App::new(On::Phone);
     app.tap("to:laptop");
-    for file in &data::files(On::Phone)[..5] {
+    for file in &made_up::files(On::Phone)[..5] {
         app.tap(&format!("file:{}", file.name));
     }
     app.tap("picked");
@@ -464,7 +465,9 @@ fn starting_again_forgets_everything() {
     app.at(ms(100));
     app.tap("try:again");
     assert_eq!(seen(&app), seen(&App::new(On::Phone)));
-    assert_eq!(app.now, ms(100));
+    // The clock goes on: looking again ends after 1.5 seconds from now, not from the start.
+    app.tap("look");
+    assert_eq!(app.next(), Some(ms(1600)));
 }
 
 #[test]
@@ -579,7 +582,7 @@ fn only_a_transfer_has_progress() {
 fn three_files_need_no_summing_up() {
     let mut app = App::new(On::Phone);
     app.tap("to:laptop");
-    for file in &data::files(On::Phone)[..3] {
+    for file in &made_up::files(On::Phone)[..3] {
         app.tap(&format!("file:{}", file.name));
     }
     app.tap("picked");

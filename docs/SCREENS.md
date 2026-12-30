@@ -4,10 +4,13 @@ Every screen of the design, as real programs for the computer and the phone. All
 
 ## Computer
 
+The window starts a small background program, `file-drop-background`, which goes on after the window is closed. `pkill -f file-drop-background` ends it.
+
 Needs GTK 4.6 or newer, and looks right with the fonts Inter (or Adwaita Sans) and JetBrains Mono installed.
 
 ```sh
-cargo run --release -p file-drop-window
+cargo build --release -p background -p file-drop-window
+target/release/file-drop-window
 ```
 
 ## Phone
@@ -24,7 +27,7 @@ ANDROID_HOME=~/Android/Sdk android/build.sh   # android/screens/build/outputs/ap
 
 ## How it works
 
-- `crates/screens` decides what is on each screen and what every tap does. It has no dependencies.
+- `crates/screens` decides what is on each screen and what every tap does. The made-up devices and files come from `crates/made-up`. How it all fits together is in [ARCHITECTURE.md](ARCHITECTURE.md).
 - `crates/window` draws that with GTK 4.
 - `android/screens` draws the same with Android's own views. The Rust program runs behind it and writes one line of JSON for each screen.
 
@@ -32,5 +35,5 @@ ANDROID_HOME=~/Android/Sdk android/build.sh   # android/screens/build/outputs/ap
 
 ```sh
 xvfb-run -a bash scripts/check.sh                                               # all of the Rust code. xvfb-run is only for a computer without a screen
-cargo build -p screens && (cd android && gradle :screens:testDebugUnitTest)     # the phone's screens
+cargo build -p screens && (cd android && gradle :screens:cleanTestDebugUnitTest :screens:testDebugUnitTest)     # the phone's screens
 ```

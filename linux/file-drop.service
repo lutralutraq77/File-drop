@@ -1,0 +1,11 @@
+[Unit]
+Description=File-drop, waiting for files
+
+[Service]
+ExecStart="@BIN@/file-drop-background"
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

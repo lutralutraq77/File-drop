@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=File-drop
+Comment=Send files to your other devices
+Exec="@BIN@/file-drop-window"
+Icon=io.github.lutralutraq77.FileDrop
+Categories=Network;FileTransfer;
+StartupNotify=true

@@ -2,11 +2,11 @@
 
 Send files between Linux and Android, as easily as AirDrop.
 
-**This is only the test for step 1.** It shows whether a computer and a phone find each other and swap a file. Nothing is encrypted yet, so use it at home and not for private files. The plan is in [docs/PLAN.md](docs/PLAN.md).
+**The app itself can't send anything yet.** Its screens and structure are there, with made-up devices. What does work is the test for step 1. It shows whether a computer and a phone find each other and swap a file. Nothing is encrypted yet, so use it at home and not for private files. The plan is in [docs/PLAN.md](docs/PLAN.md).
 
-- `src/` is the Rust program that finds devices and sends files. It runs on Linux, and inside the Android app.
-- `android/` is a plain test app around it, in Kotlin.
-- `crates/screens`, `crates/window` and `android/screens` are the real app's screens, with made-up data. See [docs/SCREENS.md](docs/SCREENS.md).
+- `src/` is the test: the Rust program that finds devices and sends files. It runs on Linux, and inside the Android app.
+- `android/app` is a plain test app around it, in Kotlin.
+- The other folders in `crates/`, with `linux/` and `android/screens`, are the real app, with made-up data. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SCREENS.md](docs/SCREENS.md).
 - `crates/home-network` comes from Feature-stack.
 
 ## Try it

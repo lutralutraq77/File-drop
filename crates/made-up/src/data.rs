@@ -1,6 +1,6 @@
-//! DEMO: made-up devices, files and folders, and the situations to try. The real ones take their place later.
+//! The made-up devices, files and folders, and the situations to try.
 
-use super::{Device, File, Got, On};
+use contract::{Device, File, Got, Kind, On};
 
 /// What the made-up world does.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -31,18 +31,18 @@ impl Situation {
 }
 
 pub fn devices(on: On, now: Situation) -> Vec<Device> {
-    let device = |id, name: &str, icon| Device { id, name: name.into(), icon };
+    let device = |id: &str, name: &str, kind| Device { id: id.into(), name: name.into(), kind };
     let mut found = vec![
         match on {
-            On::Computer => device("phone", "Pocket phone", "phone"),
-            On::Phone => device("pc", "Desk computer", "pc"),
+            On::Computer => device("phone", "Pocket phone", Kind::Phone),
+            On::Phone => device("pc", "Desk computer", Kind::Computer),
         },
-        device("laptop", "Old laptop", "laptop"),
+        device("laptop", "Old laptop", Kind::Laptop),
     ];
     match now {
         Situation::Vpn | Situation::Looking | Situation::Nobody | Situation::Offline => return vec![],
         Situation::Tailscale => {}
-        _ => found.push(device("tablet", "Guest tablet", "tablet")),
+        _ => found.push(device("tablet", "Guest tablet", Kind::Tablet)),
     }
     found
 }

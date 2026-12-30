@@ -5,11 +5,14 @@ mod layout;
 #[cfg(test)]
 mod tests;
 
+use background::Remote;
+use contract::On;
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 use gtk4 as gtk;
-use screens::{App, data::On, part::Screen};
+use screens::{App, part::Screen};
 use std::cell::{Cell, RefCell};
+use std::os::fd::RawFd;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -31,9 +34,16 @@ fn main() -> glib::ExitCode {
     });
     app.connect_activate(|app| match app.active_window() {
         Some(window) => window.present(),
-        None => {
-            Window::open(app, &std::env::var("FILE_DROP_TAPS").unwrap_or_default());
-        }
+        None => match Remote::connect(background::start) {
+            Ok(engine) => {
+                let taps = std::env::var("FILE_DROP_TAPS").unwrap_or_default();
+                Window::open(app, App::with(On::Computer, Box::new(engine)), &taps);
+            }
+            Err(why) => {
+                eprintln!("File-drop's background part doesn't answer: {why}");
+                std::process::exit(1);
+            }
+        },
     });
     app.run()
 }
@@ -59,11 +69,13 @@ struct Window {
     back_to: RefCell<Option<glib::GString>>,
     progress: RefCell<Option<draw::Progress>>,
     waiting: RefCell<Option<glib::SourceId>>,
+    /// Wakes the window when the background part has news.
+    watching: RefCell<Option<(RawFd, glib::SourceId)>>,
 }
 
 impl Window {
     /// DEMO: `taps` goes straight to a screen, such as "page:settings;remove:laptop".
-    fn open(gtk_app: &gtk::Application, taps: &str) -> Rc<Window> {
+    fn open(gtk_app: &gtk::Application, app: App, taps: &str) -> Rc<Window> {
         let vertical = || gtk::Box::new(gtk::Orientation::Vertical, 0);
         let body = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).build();
         body.set_overlay_scrolling(false);
@@ -84,7 +96,7 @@ impl Window {
             .child(&over)
             .build();
         let this = Rc::new(Window {
-            app: RefCell::new(App::new(On::Computer)),
+            app: RefCell::new(app),
             started: Instant::now(),
             window,
             tabs,
@@ -101,6 +113,7 @@ impl Window {
             back_to: RefCell::default(),
             progress: RefCell::default(),
             waiting: RefCell::default(),
+            watching: RefCell::default(),
         });
         let keys = gtk::EventControllerKey::new();
         let for_keys = this.clone();
@@ -163,6 +176,7 @@ impl Window {
     }
 
     fn show(self: &Rc<Self>) {
+        self.watch();
         let screen = self.app.borrow().screen();
         let before = self.shown.replace(Some(screen.clone()));
         if before.as_ref() != Some(&screen) {
@@ -195,6 +209,25 @@ impl Window {
             });
             self.waiting.replace(Some(id));
         }
+    }
+
+    /// Hears from an engine that is elsewhere.
+    fn watch(self: &Rc<Self>) {
+        let now = self.app.borrow().watch();
+        if self.watching.borrow().as_ref().map(|(fd, _)| *fd) == now {
+            return;
+        }
+        if let Some((_, old)) = self.watching.take() {
+            old.remove();
+        }
+        let Some(fd) = now else { return };
+        let this = Rc::downgrade(self);
+        let id = glib::unix_fd_add_local(fd, glib::IOCondition::IN | glib::IOCondition::HUP, move |_, _| {
+            let Some(this) = this.upgrade() else { return glib::ControlFlow::Break };
+            this.change(|_| ());
+            glib::ControlFlow::Continue
+        });
+        self.watching.replace(Some((fd, id)));
     }
 
     fn draw(self: &Rc<Self>) {

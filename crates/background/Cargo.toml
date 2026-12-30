@@ -1,0 +1,14 @@
+[package]
+name = "background"
+description = "The part of File-drop that waits for files, without a window"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+contract = { path = "../contract" }
+made-up = { path = "../made-up" }
+
+[[bin]]
+name = "file-drop-background"
+path = "src/main.rs"

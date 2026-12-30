@@ -4,3 +4,7 @@ description = "What File-drop shows, for the computer and the phone"
 version = "0.1.0"
 edition = "2024"
 publish = false
+
+[dependencies]
+contract = { path = "../contract" }
+made-up = { path = "../made-up" }

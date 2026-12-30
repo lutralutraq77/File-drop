@@ -9,7 +9,7 @@ publish = false
 home-network = { path = "crates/home-network" }
 
 [workspace]
-members = ["crates/home-network", "crates/screens", "crates/window"]
+members = ["crates/background", "crates/contract", "crates/home-network", "crates/made-up", "crates/screens", "crates/window"]
 
 [profile.release]
 strip = true

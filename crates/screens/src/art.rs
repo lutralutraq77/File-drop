@@ -38,9 +38,6 @@ const ICONS: [(&str, &str); 15] = [
     ("boat", "M3 15.5h18l-3 5H6zM12 3v12.5M12 4l6.5 9H12z"),
 ];
 
-/// The symbols that two new devices compare.
-pub const SYMBOLS: [&str; 8] = ["star", "moon", "key", "bell", "house", "cup", "flag", "boat"];
-
 pub fn icon(name: &str) -> Art {
     let path = ICONS.iter().find(|(n, _)| *n == name).unwrap_or_else(|| panic!("no icon called {name}")).1;
     Art { size: 24.0, shapes: vec![(None, pens(path))] }
@@ -234,7 +231,7 @@ mod tests {
                 assert!(all.iter().all(|v| (0.0..=24.0).contains(v)), "{name}: {pen:?}");
             }
         }
-        assert!(SYMBOLS.iter().all(|s| !icon(s).shapes.is_empty()));
+        assert!(contract::SYMBOLS.iter().all(|s| !icon(s).shapes.is_empty()));
     }
 
     #[test]

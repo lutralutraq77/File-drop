@@ -1,7 +1,8 @@
 //! Runs behind the phone's screens: tells what to draw, one line each, and hears what was tapped or typed.
 
+use contract::On;
 use screens::part::Screen;
-use screens::{App, data::On, wire};
+use screens::{App, wire};
 use std::io::{BufRead, Write};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::Instant;
