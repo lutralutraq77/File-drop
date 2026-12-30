@@ -1,0 +1,11 @@
+<resources>
+    <style name="NamiInk" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:textCursorDrawable">@drawable/cursor</item>
+        <item name="android:textColorHighlight">@color/soft</item>
+        <item name="android:colorAccent">@color/ink</item>
+    </style>
+</resources>
