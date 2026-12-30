@@ -8,4 +8,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-      - run: bash scripts/check.sh
+      # The computer's window is drawn with GTK 4, and its tests open it on a virtual screen
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev xvfb
+      - run: xvfb-run -a bash scripts/check.sh
