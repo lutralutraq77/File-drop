@@ -23,8 +23,14 @@ pub fn place() -> Result<PathBuf> {
     }
 }
 
-/// Starts the background program that lies next to this one. It stays when this one ends.
+/// Starts the background program: the installed service, or else the program that lies next to this one.
+/// It stays when this one ends.
 pub fn start() -> Result<()> {
+    let service = ["--user", "--quiet", "start", "file-drop.service"];
+    let asked = Command::new("systemctl").args(service).stdin(Stdio::null()).stderr(Stdio::null()).status();
+    if asked.is_ok_and(|done| done.success()) {
+        return Ok(());
+    }
     let program = std::env::current_exe()?.with_file_name("file-drop-background");
     let nothing = Stdio::null;
     // A group of its own: Ctrl+C in the window's terminal is not for it.

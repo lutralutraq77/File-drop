@@ -60,7 +60,7 @@ impl App {
     }
 
     pub fn with(on: On, engine: Box<dyn Engine>) -> App {
-        App {
+        let mut app = App {
             on,
             engine,
             page: Page::Send,
@@ -70,7 +70,9 @@ impl App {
             picked: vec![],
             sent: false,
             draft: None,
-        }
+        };
+        app.settle();
+        app
     }
 
     fn state(&self) -> &State {
@@ -96,6 +98,11 @@ impl App {
             self.picked.clear();
         }
         self.sent = sent;
+        // It can have been made before this window was opened.
+        let folder = self.state().folder.clone();
+        if !self.folders.contains(&folder) {
+            self.folders.push(folder);
+        }
     }
 
     /// When the screen can change by itself, if at all. Until then there is nothing to do.

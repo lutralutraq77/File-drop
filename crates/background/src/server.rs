@@ -9,7 +9,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 /// A window that doesn't read for this long is let go. It can come back.
-const PATIENCE: Duration = Duration::from_secs(1);
+/// It is much shorter than a window waits for an answer: the others wait as long.
+const PATIENCE: Duration = Duration::from_millis(200);
 /// The threads only copy lines.
 const STACK: usize = 128 * 1024;
 
@@ -22,12 +23,16 @@ pub struct Claimed {
 /// Takes the place, or gives nothing if a running program has it.
 pub fn claim(folder: &Path) -> Result<Option<Claimed>> {
     DirBuilder::new().recursive(true).mode(0o700).create(folder)?;
-    let lock = File::create(folder.join("lock"))?;
+    // Not emptied yet: until the lock is ours, what is in it is about the other program.
+    let mut lock = File::options().write(true).create(true).truncate(false).open(folder.join("lock"))?;
     match lock.try_lock() {
         Ok(()) => {}
         Err(TryLockError::WouldBlock) => return Ok(None),
         Err(TryLockError::Error(why)) => return Err(why),
     }
+    // For `linux/install.sh`, which has to end this program before an update.
+    lock.set_len(0)?;
+    writeln!(lock, "{}", std::process::id())?;
     // With the lock in hand, a socket that is still there belongs to a program that has ended.
     let path = folder.join("socket");
     if path.symlink_metadata().is_ok() {
@@ -80,7 +85,7 @@ impl Server {
                         }
                     }
                     // Such as too many open files. Trying again at once would keep the processor busy.
-                    Err(_) => thread::sleep(PATIENCE),
+                    Err(_) => thread::sleep(Duration::from_secs(1)),
                 }
             }
         })?;

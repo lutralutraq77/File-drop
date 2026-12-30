@@ -87,6 +87,7 @@ fn a_command_is_answered_with_what_came_of_it() {
     assert_eq!(window.state().name, "Study");
     window.tell(Ask::Receive(false));
     assert!(!window.state().receiving);
+    assert_eq!(window.next(), None, "news wakes it, not a clock");
 }
 
 #[test]
@@ -137,10 +138,38 @@ fn a_window_starts_the_program_again_when_it_ended() {
     assert_eq!(home.started(), 1);
     assert_eq!(window.state().transfer.as_ref().unwrap().stage, Stage::Broke);
     assert_eq!(window.watch(), None);
+    assert!(window.state().devices.is_empty(), "nothing is offered that can't be done");
     window.tell(Ask::Name("Study".into()));
     assert_eq!(home.started(), 2);
     assert!(window.watch().is_some());
     assert_eq!(window.state().name, "Study");
+    // The new program knows nothing of the sending. The user still has to hear how it ended, until they close it.
+    assert_eq!(window.state().transfer.as_ref().unwrap().stage, Stage::Broke);
+    window.tell(Ask::Close);
+    assert_eq!(window.state().transfer, None);
+    window.tell(Ask::Send("laptop".into(), photo()));
+    assert_eq!(window.state().transfer.as_ref().unwrap().stage, Stage::Ask);
+}
+
+#[test]
+fn a_missing_program_is_not_looked_for_at_every_tap() {
+    let home = Home::new("taps");
+    let tries = Arc::new(Mutex::new(0));
+    let (dir, count, running) = (home.dir.clone(), tries.clone(), home.running.clone());
+    let mut window = Remote::connect_at(&home.place(), move || {
+        *count.lock().unwrap() += 1;
+        if *count.lock().unwrap() > 1 {
+            return never();
+        }
+        running.lock().unwrap().push(Home::program(&dir).spawn()?);
+        Ok(())
+    })
+    .unwrap();
+    home.kill();
+    for _ in 0..5 {
+        window.tell(Ask::Receive(false));
+    }
+    assert_eq!(*tries.lock().unwrap(), 2);
 }
 
 #[test]
@@ -148,8 +177,10 @@ fn a_program_that_ran_well_is_started_again_by_itself() {
     let home = Home::new("steady");
     let mut window = home.connect();
     std::thread::sleep(Duration::from_millis(5200));
+    window.tell(Ask::Send("laptop".into(), photo()));
     home.kill();
     window.at(Duration::ZERO);
+    assert_eq!(window.state().transfer.as_ref().unwrap().stage, Stage::Broke);
     assert_eq!(home.started(), 2);
     assert!(window.watch().is_some());
 }

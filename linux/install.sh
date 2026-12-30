@@ -13,13 +13,29 @@ units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 systemd() { command -v systemctl >/dev/null && systemctl --user show-environment >/dev/null 2>&1; }
 
+# Ends the background program, also one that a window or Sway started.
+end() {
+  if systemd; then systemctl --user stop file-drop.service 2>/dev/null || true; fi
+  local lock="${XDG_RUNTIME_DIR:-}/file-drop/lock" pid=""
+  if [ -r "$lock" ]; then read -r pid <"$lock" || true; fi
+  # The number may belong to another program by now.
+  if [[ "$pid" =~ ^[0-9]+$ && "$(cat "/proc/$pid/comm" 2>/dev/null)" == file-drop-backg* ]]; then
+    kill "$pid" 2>/dev/null || true
+    for _ in {1..40}; do
+      if ! kill -0 "$pid" 2>/dev/null; then break; fi
+      sleep 0.05
+    done
+  fi
+}
+
 case "${1:-}" in
 --remove)
-  if systemd; then systemctl --user disable --now file-drop.service 2>/dev/null || true; fi
+  if systemd; then systemctl --user disable file-drop.service 2>/dev/null || true; fi
   rm -f "$bin/file-drop-window" "$bin/file-drop-background" "$units/file-drop.service" \
     "$data/applications/$id.desktop" "$data/icons/hicolor/scalable/apps/$id.svg"
+  end
   if systemd; then systemctl --user daemon-reload; fi
-  echo "File-drop is removed. If it was still running, it ends when you sign out."
+  echo "File-drop is removed. Close its window if that is still open."
   exit
   ;;
 "") ;;
@@ -34,7 +50,7 @@ from="$here"
 if [ ! -e "$from/file-drop-window" ]; then
   from="${FILE_DROP_BUILT:-}"
   if [ -z "$from" ]; then
-    (cd "$here/.." && cargo build --release -p background -p file-drop-window)
+    (cd "$here/.." && cargo build --release --target-dir target -p background -p file-drop-window)
     from="$here/../target/release"
   fi
 fi
@@ -54,9 +70,11 @@ echo "File-drop is installed. Open it from your launcher, or with: $bin/file-dro
 if systemd; then
   systemctl --user daemon-reload
   systemctl --user enable file-drop.service
-  systemctl --user restart file-drop.service
+  end
+  systemctl --user start file-drop.service
   echo "Its background part runs now, and starts by itself when you sign in."
 else
+  end
   echo "This computer has no systemd for users, so the background part starts with the window."
   echo "In Sway, add this line to ~/.config/sway/config to start it at sign-in: exec $bin/file-drop-background"
 fi

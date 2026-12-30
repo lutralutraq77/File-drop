@@ -47,7 +47,7 @@ The structure of the real apps for Linux and Android. The work itself (finding d
 - **How files travel** waits for the test on the real phone and computer ([TEST.md](TEST.md)). If Android's own Quick Share is used, the phone needs no service of ours.
 - **The Android app's final name.** `android/screens` is the real app, still under the name `io.github.lutralutraq77.filedrop.screens`, so that it can be installed next to the test app in `android/app`. It takes over the name without `.screens` when the test app goes.
 - **The key that signs the Android app.** Needed for the release, and it can never change after that.
-- **What the window says when the background program can't start.** Now it writes the reason in the terminal and ends. The design has no screen for it.
+- **What the window says when the background program can't start.** Now it writes the reason in the terminal and ends. If the program goes missing later, the window shows "Looking" and offers no devices. The design has no screen for either.
 
 ## Install it on Linux
 

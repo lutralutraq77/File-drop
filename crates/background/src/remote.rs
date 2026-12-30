@@ -1,5 +1,5 @@
 use crate::place;
-use contract::{Command, Engine, Stage, State, line};
+use contract::{Command, Engine, Looking, Stage, State, Transfer, line};
 use std::io::{Error, ErrorKind, Read, Result, Write};
 use std::os::fd::{AsRawFd, RawFd};
 use std::os::unix::net::UnixStream;
@@ -19,6 +19,10 @@ pub struct Remote {
     start: Box<dyn Fn() -> Result<()>>,
     link: Option<Link>,
     state: State,
+    /// A transfer that ended together with the program. The next program doesn't know of it, but the user has to.
+    broken: Option<Transfer>,
+    /// When looking for the program last failed.
+    failed: Option<Instant>,
 }
 
 impl Remote {
@@ -29,16 +33,38 @@ impl Remote {
 
     pub fn connect_at(place: &Path, start: impl Fn() -> Result<()> + 'static) -> Result<Remote> {
         let (link, state) = Link::open(place, &start)?;
-        Ok(Remote { place: place.into(), start: Box::new(start), link: Some(link), state })
+        Ok(Remote { place: place.into(), start: Box::new(start), link: Some(link), state, broken: None, failed: None })
     }
 
     /// The program is gone, or can't be understood. If `again`, looks for it or starts it once more.
     fn lost(&mut self, again: bool) {
         self.link = None;
-        if again && let Ok((link, state)) = Link::open(&self.place, &self.start) {
-            (self.link, self.state) = (Some(link), state);
-        } else if let Some(t) = self.state.transfer.as_mut().filter(|t| t.live()) {
+        if let Some(t) = self.state.transfer.as_mut().filter(|t| t.live()) {
             t.stage = Stage::Broke;
+            self.broken = Some(t.clone());
+        }
+        if again {
+            match Link::open(&self.place, &self.start) {
+                Ok((link, state)) => {
+                    (self.link, self.failed) = (Some(link), None);
+                    self.take(state);
+                    return;
+                }
+                Err(_) => self.failed = Some(Instant::now()),
+            }
+        }
+        // Nobody knows what is there now, so nothing is offered.
+        self.state.devices.clear();
+        self.state.looking = Looking::First;
+    }
+
+    fn take(&mut self, state: State) {
+        self.state = state;
+        if self.state.transfer.is_some() {
+            self.broken = None;
+        }
+        if let Some(broken) = &self.broken {
+            self.state.transfer = Some(broken.clone());
         }
     }
 }
@@ -50,12 +76,16 @@ impl Engine for Remote {
 
     /// Sends the command and waits for what came of it, so that the next screen already shows it.
     fn tell(&mut self, command: Command) {
-        if self.link.is_none() {
+        if matches!(command, Command::Close | Command::Try(_)) && self.broken.take().is_some() {
+            self.state.transfer = None;
+        }
+        // Each try holds the window up, so not on every tap.
+        if self.link.is_none() && self.failed.is_none_or(|at| at.elapsed() > STEADY) {
             self.lost(true);
         }
         let Some(link) = &mut self.link else { return };
         match link.tell(&command) {
-            Ok(state) => self.state = state,
+            Ok(state) => self.take(state),
             // It isn't sent again: it may have been carried out already.
             Err(_) => self.lost(true),
         }
@@ -64,7 +94,7 @@ impl Engine for Remote {
     fn at(&mut self, _: Duration) {
         let Some(link) = &mut self.link else { return };
         match link.news() {
-            Ok(Some(state)) => self.state = state,
+            Ok(Some(state)) => self.take(state),
             Ok(None) => {}
             Err(_) => {
                 let steady = link.since.elapsed() > STEADY;

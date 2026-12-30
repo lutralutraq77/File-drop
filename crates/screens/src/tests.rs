@@ -678,3 +678,46 @@ fn dragged_files_can_be_changed_too() {
     app.tap("picked");
     sees(&app, "Holiday plan.pdf1.3 MB");
 }
+
+#[test]
+fn a_folder_that_was_made_before_the_window_opened_is_known() {
+    let mut engine = MadeUp::new(On::Computer);
+    engine.tell(Command::Folder("~/Made earlier".into()));
+    let mut app = App::with(On::Computer, Box::new(engine));
+    app.tap("page:settings");
+    app.typing("folder", "~/Made earlier");
+    app.enter();
+    assert_eq!(app.missing, None);
+    assert_eq!(app.state().folder, "~/Made earlier");
+}
+
+#[test]
+fn nothing_goes_to_a_device_that_is_gone() {
+    let mut app = App::new(On::Computer);
+    app.dropped("laptop", vec![]);
+    assert_eq!(app.state().transfer, None);
+    app.picked = made_up::files(On::Computer);
+    app.tap("page:settings");
+    app.tap("try:Offline");
+    app.tap("page:settings");
+    app.send("laptop");
+    assert_eq!(app.state().transfer, None);
+    assert!(app.page == Page::Settings, "the page stays where it was");
+}
+
+#[test]
+fn the_situation_that_is_on_is_the_marked_one() {
+    let mut app = App::new(On::Computer);
+    app.tap("try:Full");
+    app.tap("page:settings");
+    let marked: Vec<_> = app
+        .screen()
+        .body
+        .iter()
+        .flat_map(|p| if let Part::Group(all) = p { all.clone() } else { vec![] })
+        .flat_map(|p| if let Part::List(rows) = p { rows } else { vec![] })
+        .filter(|r| r.chosen)
+        .filter_map(|r| r.act)
+        .collect();
+    assert_eq!(marked, ["try:Full"]);
+}
